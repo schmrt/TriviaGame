@@ -1,3 +1,8 @@
+    <!--
+    Name: Ryan Schmelter
+    Description: Trivia game
+    -->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,10 +31,74 @@
         <button id="trueBtn" class="btn true" type="button" aria-pressed="false">True</button>
         <button id="falseBtn" class="btn false" type="button" aria-pressed="false">False</button>
       </div>
+    </section>
   </main>
 
   <script>
 
+    const API_URL = "https://opentdb.com/api.php?amount=10&type=boolean";
+
+    // Get 10 new questions from the API and save them in localStorage
+    async function fetchQuestions() {
+      const res = await axios.get(API_URL);
+      localStorage.setItem("questions", JSON.stringify(res.data.results));
+    }
+
+    // Take one question off the stored list and show it on the page
+    async function loadQuestion() {
+      // If there are no saved questions, get a new batch first
+      if (localStorage.getItem("questions") === null) {
+        await fetchQuestions();
+      }
+
+      // Turn the saved JSON text back into an array
+      let questions = JSON.parse(localStorage.getItem("questions"));
+
+      // The API sometimes returns no questions (rate limit?)
+      if (questions.length === 0) {
+        localStorage.removeItem("questions");
+        $("#question").text("Could not load a question. Please refresh the page.");
+        return;
+      }
+
+      // Remove one question from the array
+      let currentQuestion = questions.pop();
+
+      // Save what is left, or delete the key if nothing is left
+      if (questions.length === 0) {
+        localStorage.removeItem("questions");
+      } else {
+        localStorage.setItem("questions", JSON.stringify(questions));
+      }
+
+      // Save the correct answer ("True" or "False")
+      sessionStorage.setItem("correctAnswer", currentQuestion.correct_answer);
+
+      // .html() instead of .text() so things like &quot; show up as "
+      $("#question").html(currentQuestion.question);
+    }
+
+    // Compare the button the user clicked to the saved answer
+    function checkAnswer(userAnswer) {
+      if (userAnswer === sessionStorage.getItem("correctAnswer")) {
+        alert("Correct!");
+        loadQuestion();
+      } else {
+        alert("Try again");
+      }
+    }
+
+    // Click handlers for the True and False buttons
+    $("#trueBtn").on("click", function () {
+      checkAnswer("True");
+    });
+
+    $("#falseBtn").on("click", function () {
+      checkAnswer("False");
+    });
+
+    // Load a question when the page opens
+    loadQuestion();
   </script>
 </body>
 </html>
